@@ -8,6 +8,9 @@ commit.txt
 # Anything actually relevant is either in root or excluded.
 docs/trough/*
 !docs/trough/README.md
+!docs/trough/AGENTS-ArchipelagoRandomizer.md
+!docs/trough/AGENTS-mod_manager.md
+!docs/trough/AGENTS-player_skins.md
 
 # Personal devtool: Auto repatcher
 repatch_me.ps1

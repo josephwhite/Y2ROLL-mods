@@ -6,11 +6,13 @@ signal panel_closed
 onready var _mod_list_container: VBoxContainer = $Panel/VBoxContainer/ScrollContainer/Buttons
 onready var _config_container: VBoxContainer = $Panel/VBoxContainer/ScrollContainer/ConfigView
 onready var _scroll_container: ScrollContainer = $Panel/VBoxContainer/ScrollContainer
+onready var _confirm_host: VBoxContainer = $Panel/VBoxContainer/ConfirmHost
 onready var _back_button: Button = $Panel/VBoxContainer/Footer/BackButton
 onready var _status_label: Label = $Panel/VBoxContainer/Footer/StatusLabel
 onready var _title_label: Label = $Panel/VBoxContainer/Title
 
-var _changes_made: bool = false
+var _restart_required: bool = false
+var _initial_mod_active: Dictionary = {}
 var _config_dirty: bool = false
 var _confirm_request: String = ""
 var _confirm_row: Control = null
@@ -58,12 +60,11 @@ func _ready():
 func _unhandled_input(event: InputEvent):
 	if visible and _confirm_row == null and event.is_action_pressed("ui_cancel"):
 		get_tree().set_input_as_handled()
-		close()
+		_on_back_pressed()
 
 
 func open():
 	visible = true
-	_changes_made = false
 	_config_dirty = false
 	_confirm_request = ""
 	_hide_confirm()
@@ -71,8 +72,33 @@ func open():
 	_recalc_ui_fonts()
 	_current_view = "list"
 	_selected_mod_id = ""
+	if _initial_mod_active.empty():
+		_snapshot_mod_states()
+	_recompute_restart_required()
 	_populate_mod_list()
 	_back_button.call_deferred("grab_focus")
+
+
+func _snapshot_mod_states():
+	var profile = ModLoaderUserProfile.get_current()
+	for mod_id in ModLoaderMod.get_mod_data_all().keys():
+		var active = true
+		if profile and profile.mod_list.has(mod_id):
+			active = profile.mod_list[mod_id].get("is_active", true)
+		_initial_mod_active[mod_id] = active
+
+
+func _recompute_restart_required():
+	_restart_required = false
+	var profile = ModLoaderUserProfile.get_current()
+	if profile == null:
+		return
+	for mod_id in _initial_mod_active:
+		if not profile.mod_list.has(mod_id):
+			continue
+		if profile.mod_list[mod_id].get("is_active", true) != _initial_mod_active[mod_id]:
+			_restart_required = true
+			return
 
 
 func close():
@@ -195,11 +221,19 @@ func _create_mod_entry(mod_id: String, mod_data, profile) -> Control:
 
 
 func _on_mod_toggled(pressed: bool, mod_id: String):
+	var ok = true
 	if pressed:
-		ModLoaderUserProfile.enable_mod(mod_id)
+		ok = ModLoaderUserProfile.enable_mod(mod_id)
 	else:
-		ModLoaderUserProfile.disable_mod(mod_id)
-	_changes_made = true
+		ok = ModLoaderUserProfile.disable_mod(mod_id)
+	if not ok:
+		_populate_mod_list()
+		_status_label.text = "Could not change mod state."
+		_status_label.hint_tooltip = ""
+		return
+	_hide_confirm()
+	_confirm_request = ""
+	_recompute_restart_required()
 	_update_status()
 
 
@@ -713,8 +747,7 @@ func _on_save_config(mod_id: String):
 		_set_config_dirty(false)
 		_hide_confirm()
 		_confirm_request = ""
-		_changes_made = true
-		_status_label.text = "Config saved."
+		_update_status("Config saved.")
 
 
 func _get_all_config_controls() -> Array:
@@ -758,10 +791,9 @@ func _do_reset_config(mod_id: String):
 	if file.open(save_path, File.WRITE) == OK:
 		file.store_string(JSON.print(defaults, "\t"))
 		file.close()
-	_changes_made = true
 	_set_config_dirty(false)
 	_populate_config(mod_id)
-	_status_label.text = "Config reset to defaults."
+	_update_status("Config reset to defaults.")
 
 
 func _show_confirm(prompt_text: String, confirm_text: String, action: String, target: Control = null):
@@ -802,6 +834,8 @@ func _on_confirm_discard():
 		_populate_mod_list()
 	elif action == "reset_all":
 		_do_reset_config(_selected_mod_id)
+	elif action == "restart":
+		_quit_for_restart()
 
 
 func _on_confirm_keep():
@@ -828,12 +862,31 @@ func _on_back_pressed():
 		_hide_confirm()
 		_confirm_request = ""
 		_populate_mod_list()
+		return
+	if _restart_required and _confirm_request == "":
+		_show_confirm("Mod changes apply after a restart. Quit now?", "Quit", "restart", _confirm_host)
+		return
+	_hide_confirm()
+	_confirm_request = ""
+	close()
+
+
+## Cleanly close the AP socket before quitting so the server ends the session.
+func _quit_for_restart():
+	var ap_node = get_tree().root.get_node_or_null("Archipelago")
+	if ap_node and ap_node.has_method("ap_disconnect"):
+		ap_node.ap_disconnect()
+		yield(get_tree().create_timer(0.2), "timeout")
+	get_tree().quit()
+
+
+func _update_status(message: String = ""):
+	if _restart_required:
+		_status_label.text = "Restart required."
+		_status_label.hint_tooltip = "Enable/disable changes apply after restarting Y2ROLL."
 	else:
-		close()
-
-
-func _update_status():
-	_status_label.text = ""
+		_status_label.text = message
+		_status_label.hint_tooltip = ""
 
 
 func _update_title():

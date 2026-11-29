@@ -4,7 +4,7 @@
 
 In-game mod manager menu for Y2ROLL. 
 
-- Enable/Disable mods.
+- Enable/Disable mods (takes effect after restarting Y2ROLL).
 - Edit configs.
 - Applies config changes without restarting.
 

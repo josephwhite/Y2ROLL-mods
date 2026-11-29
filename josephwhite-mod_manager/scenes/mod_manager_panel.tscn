@@ -58,6 +58,9 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 visible = false
 
+[node name="ConfirmHost" type="VBoxContainer" parent="Panel/VBoxContainer"]
+size_flags_horizontal = 3
+
 [node name="Footer" type="HBoxContainer" parent="Panel/VBoxContainer"]
 size_flags_horizontal = 3
 
@@ -66,6 +69,7 @@ size_flags_horizontal = 3
 
 [node name="StatusLabel" type="Label" parent="Panel/VBoxContainer/Footer"]
 size_flags_horizontal = 3
+clip_text = true
 
 [node name="BackButton" type="Button" parent="Panel/VBoxContainer/Footer"]
 unique_name_in_owner = true

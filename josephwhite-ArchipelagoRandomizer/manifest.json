@@ -19,6 +19,7 @@
         "properties": {
           "deathlink_control": { "type": "string", "default": "Follow YAML", "enum": ["Force off", "Follow YAML", "Force on"], "title": "DeathLink" },
           "traplink_control": { "type": "string", "default": "Follow YAML", "enum": ["Force off", "Follow YAML", "Force on"], "title": "TrapLink" },
+          "knockbacklink_control": { "type": "string", "default": "Follow YAML", "enum": ["Force off", "Follow YAML", "Force on"], "title": "KnockbackLink" },
           "trap_smile": { "type": "string", "default": "Follow YAML", "enum": ["Force off", "Follow YAML", "Force on"], "title": "Smile Trap" },
           "trap_grayscale": { "type": "string", "default": "Follow YAML", "enum": ["Force off", "Follow YAML", "Force on"], "title": "Grayscale Trap" },
           "trap_oversaturation": { "type": "string", "default": "Follow YAML", "enum": ["Force off", "Follow YAML", "Force on"], "title": "Oversaturation Trap" },

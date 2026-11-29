@@ -8,6 +8,7 @@ josephwhite\n
 Original GodotAP (Godot 4.x) library:\n
 EmilyV99 + the rest of the contributors\n
 (https://github.com/EmilyV99/GodotAP/contributors)\n
+---\n
 """
 
 func set_is_menu_open(p_is_open: bool):

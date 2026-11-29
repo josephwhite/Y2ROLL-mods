@@ -24,6 +24,7 @@ var check_feed: Node
 
 # Vanilla nodes/classes
 var _level_timer_node: Node = null
+var _current_player: RigidBody = null
 
 # apworld data
 var _slot_data: Dictionary = {}
@@ -32,6 +33,7 @@ var _include_gems: bool = false
 var _include_gold: bool = false
 var _deathlink: bool = false
 var _traplink: bool = false
+var _knockbacklink: bool = false
 var _trap_weights: Dictionary = {}
 var _trap_percentage: int = 0
 
@@ -163,6 +165,10 @@ func _on_node_added(node: Node):
 		node.connect("tree_exiting", self, "_on_level_timer_removed", [node])
 		if node.get_parent():
 			node.get_parent().connect("reset_level_state", self, "_on_level_reset_state")
+	elif node is RigidBody and node.get_script() and node.get_script().resource_path.find("player") != -1:
+		_current_player = node
+		if not node.is_connected("tree_exiting", self, "_on_current_player_removed"):
+			node.connect("tree_exiting", self, "_on_current_player_removed")
 	elif _is_fade_reciever(node):
 		_register_fade_receiver(node)
 
@@ -728,11 +734,13 @@ func _on_ap_connected(conn, _json):
 	# Show the activity feed only once connected
 	check_feed.set_connected(true)
 	# Set options from Slot Data
-	# Slot Data - DeathLink/TrapLink
+	# Slot Data - DeathLink/TrapLink/KnockbackLink
 	var sd_dl = _slot_data.get("death_link", false)
 	_deathlink = (sd_dl == true or sd_dl == 1)
 	var sd_tl = _slot_data.get("trap_link", false)
 	_traplink = (sd_tl == true or sd_tl == 1)
+	var sd_kb = _slot_data.get("knockback_link", false)
+	_knockbacklink = (sd_kb == true or sd_kb == 1)
 	# Slot Data - Trap Weights
 	_trap_weights = _slot_data.get("trap_weights", {})
 	if typeof(_trap_weights) != TYPE_DICTIONARY:
@@ -754,23 +762,24 @@ func _on_ap_connected(conn, _json):
 	conn.connect("obtained_items", self, "_on_ap_items")
 	conn.connect("deathlink", self, "_on_ap_deathlink")
 	conn.connect("traplink", self, "_on_ap_traplink")
-	conn.connect("bounce", self, "_on_ap_bounce")
+	conn.connect("knockbacklink", self, "_on_ap_knockbacklink")
 	_goal_sent = false
 	# Reconnect mid-level: no fresh LevelTimer add / reset_level_state to clear a
 	# stale `_suppress_deathlink` (sim echo). Player is active -> allow outbound deaths.
 	if _level_timer_node and is_instance_valid(_level_timer_node):
 		_suppress_deathlink = false
 	call_deferred("_sync_ap_tags")
-	Log.info("AP slot data received (%d keys, DeathLink=%s, TrapLink=%s, level_unlocks=%s, trap_percentage=%d, trap_weights=%d)" % [_slot_data.size(), str(_deathlink), str(_traplink), str(_slot_data.get("level_unlocks")), _trap_percentage, _trap_weights.size()])
+	Log.info("AP slot data received (%d keys, DeathLink=%s, TrapLink=%s, KnockbackLink=%s, level_unlocks=%s, trap_percentage=%d, trap_weights=%d)" % [_slot_data.size(), str(_deathlink), str(_traplink), str(_knockbacklink), str(_slot_data.get("level_unlocks")), _trap_percentage, _trap_weights.size()])
 
 
-func _on_ap_disconnected():
+func _on_ap_disconnected(_reason = ""):
 	# Hide and clear the activity feed
 	check_feed.set_connected(false)
 	_slot_data = {}
 	_goal_sent = false
 	_deathlink = false
 	_traplink = false
+	_knockbacklink = false
 	_trap_weights = {}
 	_trap_percentage = 0
 	_world_access = [false, false, false, false, false, false, false]
@@ -797,10 +806,13 @@ func _sync_ap_tags():
 	var cfg = _config_data
 	var dl_cfg = str(cfg.get("deathlink_control", "Follow YAML"))
 	var tl_cfg = str(cfg.get("traplink_control", "Follow YAML"))
+	var kb_cfg = str(cfg.get("knockbacklink_control", "Follow YAML"))
 	var want_dl = (_deathlink and dl_cfg=="Follow YAML") or (dl_cfg=="Force on")
 	var want_tl = (_traplink and tl_cfg=="Follow YAML") or (tl_cfg=="Force on")
+	var want_kb = (_knockbacklink and kb_cfg=="Follow YAML") or (kb_cfg=="Force on")
 	ap.set_deathlink(want_dl)
 	ap.set_traplink(want_tl)
+	ap.set_knockbacklink(want_kb)
 	return
 
 
@@ -971,69 +983,29 @@ func _on_ap_traplink(source, trap_name: String, json):
 	return
 
 
-## Generic handler for Bouce packets. Handles packets based on tags.
-func _on_ap_bounce(json):
-	var tags = json.get("tags", [])
-	if tags.has("KnockbackLink"):
-		var data = json.get("data", {})
-		var source = data.get("source", "")
-		var cause = data.get("cause", "")
-		var value = data.get("value", {})
-		var uuid = data.get("uuid", "")
-		_on_ap_knockback(source, cause, value, uuid, json)
-	return
-
-
 ## A KnockbackLink bounce was received.
 ## `value` is the SCALED delta-velocity; axes +x east / +y up / +z south.
-func _on_ap_knockback(source, cause, value, uuid, json):
-	var is_vector3 = _validate_knockback_to_vector3(value)
-	if is_vector3 == false:
-		Log.error("AP KnockbackLink received with unusable value (typeof=%s): %s" % [str(typeof(value)), str(json)])
-		return
-	var ap = Util._get_ap()
-	if not ap or not ap.conn:
-		return
-	var me = ap.conn.get_player_name(-1, false)
-	if source == me and ap.config.uuid == uuid:
-		Log.info("AP KnockbackLink received by self (not deployed)")
-		return
-	var vec = _convert_knockback_to_vector3(value)
+## GodotAP already validates the payload and skips this client's own sends.
+func _on_ap_knockbacklink(source, cause, value: Vector3, _uuid, _json):
 	Log.info("AP knockback received: source=%s cause=%s value=%s (x=%.3f y=%.3f z=%.3f)" % [
 		str(source),
 		str(cause),
-		str(vec),
-		vec.x,
-		vec.y,
-		vec.z,
+		str(value),
+		value.x,
+		value.y,
+		value.z,
 	])
+	_apply_knockback(value)
 	return
 
 
-## Converts a KnockbackLink `value` payload to Vector3.
-func _convert_knockback_to_vector3(value):
-	if typeof(value) != TYPE_DICTIONARY:
-		return Vector3(0, 0, 0)
-	var x = value.get("x", 0.0)
-	var y = value.get("y", 0.0)
-	var z = value.get("z", 0.0)
-	return Vector3(float(x), float(y), float(z))
+func _apply_knockback(vec: Vector3):
+	if _current_player and is_instance_valid(_current_player):
+		_current_player.apply_central_impulse(vec)
 
-## Validate a KnockbackLink `value` payload for use as Vector3.
-## Returns false unless `value` is a Dictionary with numeric x/y/z.
-func _validate_knockback_to_vector3(value):
-	if typeof(value) != TYPE_DICTIONARY:
-		return false
-	var comps = [
-		value.get("x", 0.0),
-		value.get("y", 0.0),
-		value.get("z", 0.0)
-	]
-	for c in comps:
-		var t = typeof(c)
-		if t != TYPE_INT and t != TYPE_REAL:
-			return false
-	return true
+
+func _on_current_player_removed():
+	_current_player = null
 
 
 func _send_traplink(trap_name: String):

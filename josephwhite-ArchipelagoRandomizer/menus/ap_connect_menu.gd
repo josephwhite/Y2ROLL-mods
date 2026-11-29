@@ -154,7 +154,7 @@ func _on_connection_refused(_conn, json):
 	_error_label.text = "ERROR: " + ", ".join(json.get("errors", ["Unknown"]))
 
 
-func _on_ap_disconnected():
+func _on_ap_disconnected(_reason = ""):
 	_connected = false
 	if is_inside_tree():
 		_refresh_view()

@@ -1,4 +1,14 @@
-10-19-2026 - v0.0.6
+## josephwhite-ArchipelagoRandomizer
+
+**11-29-2026 - v0.0.7**
+
+Both
+- Added KnockbackLink.
+
+Client
+- Upgraded GodotAP.
+
+**10-19-2026 - v0.0.6**
 
 Both
 - New Items
@@ -18,11 +28,11 @@ Apworld
 - Updated setup guide for bundled mods zip file.
 - Update game info page.
 
-10-11-2026 - v0.0.5
+**10-11-2026 - v0.0.5**
 
 - Raised `"minimum_ap_version` in manifest to 0.6.8.
 
-10-10-2026 - v0.0.4 (First Public Release)
+**10-10-2026 - v0.0.4 (First Public Release)**
 
 - Options
     - Unlock Modes
