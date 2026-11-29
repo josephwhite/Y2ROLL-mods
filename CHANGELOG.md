@@ -8,6 +8,9 @@ Both
 Client
 - Upgraded GodotAP.
 
+Apworld
+- Changed TrapWeights from OptionDict to OptionCounter to support webhost.
+
 **10-19-2026 - v0.0.6**
 
 Both
