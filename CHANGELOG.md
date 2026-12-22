@@ -1,5 +1,21 @@
 ## josephwhite-ArchipelagoRandomizer
 
+**12-21-2026 - v0.0.8**
+
+Client
+- New Trap Alias
+    - Rainbow Trap → Saturation Trap
+	- Black and White Trap → Grayscale Trap
+	- Despair Trap → Grayscale Trap
+	- Gray Scale Trap → Grayscale Trap
+	- Happy Trap → Smile Trap
+	- GPS Trap → Minimap Trap
+	- Zoom Trap → Minimap Trap
+- Upgraded GodotAP.
+
+Apworld
+- Fix starting levels from being in the itempool
+
 **11-29-2026 - v0.0.7**
 
 Both

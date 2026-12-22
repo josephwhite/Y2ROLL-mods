@@ -38,7 +38,7 @@ export var AP_LOG_RECIEVED = false
 export var AP_DEFER_PACKET_SIGNALS = false
 ## If true, datapackage local files will be stringified in a readable mode.
 export var READABLE_DATAPACK_FILES = true
-## Which fields should be saved from received DataPacks.
+## Which fields should be saved from received DataPacks. Refer to the available fields here: https://github.com/ArchipelagoMW/Archipelago/blob/main/docs/network%20protocol.md#gamedata
 export var datapack_cached_fields = ["item_name_to_id", "location_name_to_id", "checksum"]
 ## Size, in MB, of the websocket inbound buffer. Raising may help if large datapackages are causing disconnections.
 export(int, 5, 500, 1) var websocket_inbuffer_mb = 50
@@ -103,6 +103,8 @@ signal remove_location(loc_id)
 signal on_tag_change
 ## Emitted when an output console is attached
 signal on_attach_console
+## Emitted when [member Archipelago.creds] is replaced or emits `updated`.
+signal creds_updated(creds)
 
 # Debug purposes
 signal _logged_message(msg)
@@ -137,7 +139,25 @@ var traplink_group = "" setget set_traplink_group, get_traplink_group
 var knockbacklink_uuid = ""
 
 ## The current connection credentials to be used
-var creds = null
+var creds = null setget set_creds
+
+
+func set_creds(val):
+	if creds == val:
+		return
+	if creds is APCredentials and creds.is_connected("updated", self, "_forward_creds_updated"):
+		creds.disconnect("updated", self, "_forward_creds_updated")
+	creds = val
+	if creds is APCredentials:
+		emit_signal("creds_updated", creds)
+		if not creds.is_connected("updated", self, "_forward_creds_updated"):
+			creds.connect("updated", self, "_forward_creds_updated")
+
+
+func _forward_creds_updated(val):
+	emit_signal("creds_updated", val)
+
+
 ## The current APLock object. A default lock object is `unlocked`.
 ## If an `unlocked` object is set here, it will be `locked` when you connect to a slot.
 ## If a `locked` object is set here, it will disallow you from connecting to any
@@ -779,26 +799,42 @@ func _handle_command(json, loc_batch = null):
 		"Bounced":
 			_emit_packet_signal(conn, "bounce", [json])
 			var tags = json.get("tags", [])
+			if not (tags is Array):
+				return
+			var data = json.get("data", {})
+			if not (data is Dictionary):
+				data = {}
 			if tags.has(get_deathlink_tag()):
-				var tstamp = json["data"].get("time", 0.0)
-				if abs(tstamp - last_sent_deathlink_time) < 0.5:
+				var tstamp = data.get("time", 0.0)
+				if (
+					(typeof(tstamp) == TYPE_REAL or typeof(tstamp) == TYPE_INT)
+					and abs(float(tstamp) - last_sent_deathlink_time) < 0.5
+				):
 					return  # Skip deaths from self
-				var source = json["data"].get("source", "")
-				var cause = json["data"].get("cause", "")
+				var source = data.get("source", "")
+				if typeof(source) != TYPE_STRING:
+					source = ""
+				var cause = data.get("cause", "")
+				if typeof(cause) != TYPE_STRING:
+					cause = ""
 				_emit_packet_signal(conn, "deathlink", [source, cause, json])
 			if tags.has(get_traplink_tag()):
-				var tstamp = json["data"].get("time", 0.0)
-				if abs(tstamp - last_sent_traplink_time) < 0.5:
+				var tstamp = data.get("time", 0.0)
+				if (
+					(typeof(tstamp) == TYPE_REAL or typeof(tstamp) == TYPE_INT)
+					and abs(float(tstamp) - last_sent_traplink_time) < 0.5
+				):
 					return  # Skip traps from self
-				var source = json["data"].get("source", "")
-				var trap_name = json["data"].get("trap_name", "")
+				var source = data.get("source", "")
+				if typeof(source) != TYPE_STRING:
+					source = ""
+				var trap_name = data.get("trap_name", "")
+				if typeof(trap_name) != TYPE_STRING:
+					trap_name = ""
 				trap_name = TRAP_LINK_ALIASES.get(trap_name, trap_name)
 				_emit_packet_signal(conn, "traplink", [source, trap_name, json])
 			if tags.has(get_knockbacklink_tag()):
-				var data = json.get("data", {})
-				var value = null
-				if data is Dictionary:
-					value = ConnectionInfo.knockback_value_to_vector3(data.get("value"))
+				var value = ConnectionInfo.knockback_value_to_vector3(data.get("value"))
 				if value == null:
 					_log("[KNOCKBACKLINK] Ignoring packet with invalid value: %s" % str(json))
 				else:

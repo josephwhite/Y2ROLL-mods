@@ -15,7 +15,7 @@ func _ready():
 	_get_ap()._log(_get_ap().AP_CLIENT_VERSION)
 	_get_ap().set_tags(["TextOnly"])
 	_get_ap().AP_ITEM_HANDLING = _get_ap().ItemHandling.ALL
-	_get_ap().creds.connect("updated", self, "_on_creds_updated")
+	_get_ap().connect("creds_updated", self, "_on_creds_updated")
 	load_connection()
 
 	if _get_ap().output_console:

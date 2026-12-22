@@ -16,7 +16,7 @@ onready var errlbl = $ErrorLabel
 func _ready():
 	pwdbox.secret = true
 	showpwd.connect("toggled", self, "_on_showpwd_toggled")
-	_get_ap().creds.connect("updated", self, "refresh_creds")
+	_get_ap().connect("creds_updated", self, "refresh_creds")
 	refresh_creds(_get_ap().creds)
 	_get_ap().connect("connected", self, "_on_ap_connected")
 	_get_ap().connect("disconnected", self, "_on_ap_disconnected")

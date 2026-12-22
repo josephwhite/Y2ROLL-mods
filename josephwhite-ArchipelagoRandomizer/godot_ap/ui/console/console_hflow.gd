@@ -50,8 +50,9 @@ func add_text_split(main_label):
 		labels.append(d)
 		var spacing = Spacing.new(self, hspace)
 		labels.append(spacing)
+	main_label.free()
 	if labels.size() == 0:
 		return
-	labels.pop_back()
+	labels.pop_back().free()
 	for lbl in labels:
 		add_child(lbl)

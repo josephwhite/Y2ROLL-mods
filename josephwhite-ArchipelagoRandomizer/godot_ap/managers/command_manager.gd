@@ -1,4 +1,4 @@
-class_name CommandManager extends Node
+class_name CommandManager
 
 signal debug_toggled(disabled)
 
@@ -59,7 +59,7 @@ func register_command(cmd):
 	cmd.text = cmd.text.to_lower()  # Enforce all-lower for insensitive comparisons
 	_commands.append(cmd)
 	_commands_by_name[cmd.text] = cmd
-	if cmd.is_debug() and debug_hidden and not cmd.text == "/debug":
+	if cmd.is_debug() and not cmd.text == "/debug":
 		cmd.add_disable(self, "debug_disabled")
 
 
@@ -73,7 +73,7 @@ func call_cmd(msg):
 		return
 	var cmd = get_command(msg.split(" ", true, 1)[0])
 	if cmd and cmd.call_target:
-		if cmd.is_disabled() or (cmd.is_debug() and debug_disabled()):
+		if cmd.is_disabled():
 			console.add(
 				BaseConsole.make_text(
 					"Command '%s' is disabled!" % cmd.text,
@@ -97,7 +97,7 @@ func get_command(cmdname):
 
 
 func _cmd_is_enabled(cmd):
-	return not (cmd.is_disabled() or (cmd.is_debug() and debug_disabled()))
+	return not cmd.is_disabled()
 
 
 static func _cmd_is_debug(cmd):

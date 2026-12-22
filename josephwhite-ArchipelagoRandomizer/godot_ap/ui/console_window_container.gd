@@ -37,7 +37,8 @@ func recount():  ## Returns the number of visible tabs, and sets the tabbar's vi
 func refresh_hidden():
 	if Engine.is_editor_hint():
 		return
-	if not is_node_ready():
+	# is_node_ready() is 3.6-only; onready vars are null until _ready has run.
+	if not is_inside_tree() or tabs == null:
 		return
 	var prev = tabs.get_current_tab()
 	tabs.set_tab_hidden(_get_tab_idx(tabs, console_tab), hide_console_tab)

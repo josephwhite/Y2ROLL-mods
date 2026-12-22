@@ -655,10 +655,21 @@ func _bootstrap_ap():
 	if ap_node.is_inside_tree():
 		# Client config AFTER add_child vecause Version.val() routes through Util._ap_load() which needs /root/Archipelago to exist.
 		ap_node.AP_GAME_NAME = "Y2ROLL"
-		ap_node.AP_CLIENT_VERSION = Version.val(0, 0, 6)
+		ap_node.AP_CLIENT_VERSION = Version.val(0, 0, 8)
 		ap_node.AP_VERSION = Version.val(0, 6, 8)
 		ap_node.AP_ITEM_HANDLING = ap_node.ItemHandling.ALL
 		ap_node.TRAP_LINK_ALIASES = {
+			# Saturation Trap
+			"Rainbow Trap": "Saturation Trap",
+			# Grayscale Trap
+			"Black and White Trap": "Grayscale Trap",
+			"Despair Trap": "Grayscale Trap",
+			"Gray Scale Trap": "Grayscale Trap",
+			# Smile Trap
+			"Happy Trap": "Smile Trap",
+			# Minimap Trap
+			"GPS Trap": "Minimap Trap",
+			"Zoom Trap": "Minimap Trap",
 			# Taunt Trap
 			"Literature Trap": "Taunt Trap",
 			"Yap Trap": "Taunt Trap",

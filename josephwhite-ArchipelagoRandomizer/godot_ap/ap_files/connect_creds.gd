@@ -1,4 +1,4 @@
-class_name APCredentials extends Node
+class_name APCredentials
 ## Credentials for connecting to an Archipelago room.
 
 signal updated(creds)

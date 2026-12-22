@@ -8,7 +8,7 @@ Archipelago integration mod for Y2ROLL.
 
 **GodotAP embed**:
 - Vendored from [repo](https://github.com/josephwhite/GodotAP/commits/downpatch-3.6.0/)
-    - Current commit pinned: `4c0bc11`
+    - Current commit pinned: `750bd1f`
 - **Do NOT hand-patch the vendored `godot_ap/`** — it is a byte copy of upstream so future pulls apply cleanly. Re-sync from a real SHA and re-verify hashes on every pull.
     - No local edits here. Report bugs/feature asks to upstream or change vendor source.
 - **Bootstrap** — `call_deferred("_bootstrap_ap")` adds an `archipelago.tscn` instance as a **direct root child** named `"Archipelago"` (mod nodes live under `ModLoader`, so `self.add_child` fails `Util._get_ap()`'s root lookup). Deferred because sync `root.add_child` in `_ready()` hits root's blocked state (node.cpp:1328) and silently drops the node. Logs `is_inside_tree()` success/failure.
